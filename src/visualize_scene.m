@@ -50,7 +50,7 @@ zlim(ax, cfg.domain.z);
 xlabel(ax, "x / m");
 ylabel(ax, "y / m");
 zlabel(ax, "z / m");
-title(ax, sprintf("20组 LPDM 三维场景 | %s | t = %.0f s", ...
+title(ax, sprintf("LPDM 三维场景 | %s | t = %.0f s", ...
     cfg.scenario, results.time(frameIndex)));
 legendHandle = legend(ax, "Location", "northeastoutside");
 legendHandle.Interpreter = "none";
