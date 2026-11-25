@@ -38,6 +38,18 @@ figSlice = plot_concentration_slice(results, 2, [], false);
 sliceFile = fullfile(figureDir, sprintf("%s_z2_concentration.png", cfg.scenario));
 exportgraphics(figSlice, sliceFile, "Resolution", 180);
 
+figPanel = plot_concentration_panel(results, [], false);
+panelFile = fullfile(figureDir, sprintf("%s_z_panels.png", cfg.scenario));
+exportgraphics(figPanel, panelFile, "Resolution", 180);
+
+figVertical = plot_vertical_section(results, [], false);
+verticalFile = fullfile(figureDir, sprintf("%s_vertical_section.png", cfg.scenario));
+exportgraphics(figVertical, verticalFile, "Resolution", 180);
+
+figMonitors = plot_monitor_series(results, false);
+monitorFile = fullfile(figureDir, sprintf("%s_monitors.png", cfg.scenario));
+exportgraphics(figMonitors, monitorFile, "Resolution", 180);
+
 figMass = plot_mass_balance(results, false);
 massFile = fullfile(figureDir, sprintf("%s_mass_balance.png", cfg.scenario));
 exportgraphics(figMass, massFile, "Resolution", 180);
@@ -51,10 +63,16 @@ fprintf("Final airborne mass: %.6g g\n", airborneMass);
 fprintf("Mass audit error: %.6g g\n", sum(results.finalMass) - results.initialMass);
 fprintf("Scene: %s\n", sceneFile);
 fprintf("Concentration: %s\n", sliceFile);
+fprintf("Height panels: %s\n", panelFile);
+fprintf("Vertical section: %s\n", verticalFile);
+fprintf("Monitors: %s\n", monitorFile);
 fprintf("Mass balance: %s\n", massFile);
 
 if batchMode
     close(figScene);
     close(figSlice);
+    close(figPanel);
+    close(figVertical);
+    close(figMonitors);
     close(figMass);
 end

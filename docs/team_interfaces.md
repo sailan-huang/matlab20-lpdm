@@ -8,6 +8,7 @@
 scene.domain          % x/y/z 上下界
 scene.buildings(k)    % x0,x1,y0,y1,z0,z1,height
 scene.occ             % 三维 logical 建筑占据网格
+scene.buildingId      % 占据网格到建筑编号的映射
 scene.cellSize        % 占据网格分辨率，单位 m
 scene.mesh            % 可视化用 vertices/faces
 ```
@@ -72,24 +73,53 @@ pWet = 1 - exp(-clearanceRate * dt);
 
 ## 4. 建筑碰撞模块
 
-当前 A 侧基线版本用 `scene.occ` 做占据检测，撞到建筑后附着在建筑表面。
-正式碰撞模块需要保留以下规则：
-
-```text
-输入：旧位置、新位置、scene、cfg
-输出：是否碰撞、修正后的位置、终态
-```
-
-推荐下一步增加：
+碰撞已经从 `step_particles.m` 中独立，并由
+`cfg.modules.collision` 指定函数：
 
 ```matlab
-[particles, hitInfo] = team_collision( ...
-    particles, previousPositions, proposedPositions, scene, cfg);
+[positions, info] = resolve_building_collision( ...
+    previousPositions, proposedPositions, scene, cfg);
 ```
 
-但是接入前应先由 B/C 确认“贴附、滑移、反弹”的状态编码，避免每人各写一套。
+输入：
 
-## 5. 合并约定
+- `previousPositions`：N×3，子步起点；
+- `proposedPositions`：N×3，子步终点；
+- `scene.buildings`：轴对齐建筑包围盒；
+- `scene.buildingId`：占据网格到建筑编号的映射。
+
+输出：
+
+- `positions`：N×3，碰撞修正后的位置；
+- `info.hit`：N×1，是否发生接触；
+- `info.deposit`：N×1，是否转为建筑表面附着；
+- `info.hitTime`：N×1，首次接触在子步中的比例位置；
+- `info.normal`：N×3，接触面外法向；
+- `info.buildingId`：N×1，接触建筑编号。
+
+内置模块支持：
+
+- `stick`：全部贴附；
+- `slide`：沿墙面滑移；
+- `reflect`：按恢复系数反弹；
+- `mixed`：按概率贴附、滑移或反弹。
+
+接入新模块时只改 `cfg.modules.collision`，不得修改核心粒子推进循环。
+
+## 5. 建筑轮廓导入
+
+`cfg.scene.mode = "footprints"` 时，`make_scene` 从
+`cfg.scene.footprintFile` 指向的 CSV 读取建筑体块。
+
+CSV 列为：
+
+```text
+x0,x1,y0,y1,z0,z1
+```
+
+其中 `z0` 可省略，`z1` 也可以用 `height` 替代。当前导入器只支持轴对齐体块。
+
+## 6. 合并约定
 
 - 每个模块一个函数文件，不直接修改 `step_particles.m`；
 - 接口统一后，各自在独立 Git 分支开发；

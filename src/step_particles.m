@@ -17,14 +17,15 @@ end
 windFunction = str2func(char(cfg.modules.windField));
 [uMean, vMean, wMean] = windFunction( ...
     particles.x, particles.y, particles.z, cfg);
+validate_wind_output(uMean, vMean, wMean, numel(particles.x));
 
 rhoH = exp(-dt / cfg.turbulence.timeScaleHorizontal);
 rhoV = exp(-dt / cfg.turbulence.timeScaleVertical);
 horizontalSpeed = hypot(uMean, vMean);
 sigmaH = cfg.turbulence.intensityHorizontal .* ...
-    max(horizontalSpeed, cfg.wind.minimumSpeed);
+    max(horizontalSpeed, cfg.turbulence.minimumVelocityScale);
 sigmaV = cfg.turbulence.intensityVertical .* ...
-    max(horizontalSpeed, cfg.wind.minimumSpeed);
+    max(horizontalSpeed, cfg.turbulence.minimumVelocityScale);
 
 particles.turbU = rhoH * particles.turbU + ...
     sigmaH .* sqrt(max(1 - rhoH ^ 2, 0)) .* randn(size(particles.turbU));
@@ -66,10 +67,9 @@ for sub = 1:nSubsteps
     moved(:, 2) = moved(:, 2) + v(active) * subDt;
     moved(:, 3) = moved(:, 3) + w(active) * subDt;
 
-    hitBuilding = occupancy_at(scene, moved(:, 1), moved(:, 2), moved(:, 3));
-    if any(hitBuilding)
-        moved(hitBuilding, :) = previous(hitBuilding, :);
-    end
+    collisionFunction = str2func(char(cfg.modules.collision));
+    [moved, collisionInfo] = collisionFunction(previous, moved, scene, cfg);
+    validate_collision_output(moved, collisionInfo, size(previous));
 
     hitGround = moved(:, 3) <= cfg.domain.z(1);
     moved(hitGround, 3) = cfg.domain.z(1);
@@ -85,13 +85,17 @@ for sub = 1:nSubsteps
     particles.z(active) = moved(:, 3);
 
     activeIdx = find(active);
-    particles.state(activeIdx(hitBuilding)) = 2;
+    particles.state(activeIdx(collisionInfo.deposit)) = 2;
     particles.state(activeIdx(hitGround)) = 3;
     particles.state(activeIdx(outside)) = 5;
 end
 
 rainFunction = str2func(char(cfg.modules.rainClearance));
 clearanceRate = rainFunction(t, cfg);
+if ~isscalar(clearanceRate) || ~isfinite(clearanceRate) || clearanceRate < 0
+    error("LPDM:RainModuleOutput", ...
+        "Rain clearance must return one finite, non-negative scalar.");
+end
 if clearanceRate > 0
     wetProbability = 1 - exp(-clearanceRate * dt);
     airborne = particles.state == 1;
@@ -103,21 +107,36 @@ expired = particles.state == 1 & particles.age > cfg.particles.lifeTime;
 particles.state(expired) = 5;
 end
 
-function inside = occupancy_at(scene, x, y, z)
-inside = false(size(x));
-valid = x >= scene.domain.x(1) & x < scene.domain.x(2) & ...
-    y >= scene.domain.y(1) & y < scene.domain.y(2) & ...
-    z >= scene.domain.z(1) & z < scene.domain.z(2);
-if ~any(valid)
-    return;
+function validate_wind_output(uMean, vMean, wMean, n)
+outputs = {uMean, vMean, wMean};
+names = ["uMean", "vMean", "wMean"];
+for k = 1:numel(outputs)
+    value = outputs{k};
+    if ~isnumeric(value) || numel(value) ~= n || any(~isfinite(value(:)))
+        error("LPDM:WindModuleOutput", ...
+            "%s must be a finite numeric array with %d entries.", names(k), n);
+    end
+end
 end
 
-ix = floor((x(valid) - scene.origin(1)) / scene.cellSize) + 1;
-iy = floor((y(valid) - scene.origin(2)) / scene.cellSize) + 1;
-iz = floor((z(valid) - scene.origin(3)) / scene.cellSize) + 1;
-ix = max(1, min(scene.gridSize(1), ix));
-iy = max(1, min(scene.gridSize(2), iy));
-iz = max(1, min(scene.gridSize(3), iz));
-linearIndex = sub2ind(scene.gridSize, ix, iy, iz);
-inside(valid) = scene.occ(linearIndex);
+function validate_collision_output(positions, info, expectedSize)
+requiredFields = ["hit", "deposit", "hitTime", "normal", "buildingId"];
+if ~isequal(size(positions), expectedSize)
+    error("LPDM:CollisionModuleOutput", ...
+        "Collision positions must preserve the input array size.");
+end
+for field = requiredFields
+    if ~isfield(info, field)
+        error("LPDM:CollisionModuleOutput", ...
+            "Collision output is missing field '%s'.", field);
+    end
+end
+if ~isequal(size(info.hit), [expectedSize(1), 1]) || ...
+        ~isequal(size(info.deposit), [expectedSize(1), 1]) || ...
+        ~isequal(size(info.hitTime), [expectedSize(1), 1]) || ...
+        ~isequal(size(info.normal), [expectedSize(1), 3]) || ...
+        ~isequal(size(info.buildingId), [expectedSize(1), 1])
+    error("LPDM:CollisionModuleOutput", ...
+        "Collision output arrays have inconsistent sizes.");
+end
 end

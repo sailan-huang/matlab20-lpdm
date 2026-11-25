@@ -40,8 +40,9 @@ clim(ax, [0, upperLimit]);
 colorbar(ax);
 xlabel(ax, "x / m");
 ylabel(ax, "y / m");
-title(ax, sprintf("z ≈ %.0f m 高度浓度 | t = %.0f s", ...
-    zCenters(layer), results.time(frameIndex)));
+title(ax, sprintf("z ≈ %.0f m 高度浓度 | 近 %d 分钟平均 | t = %.0f s", ...
+    zCenters(layer), round(results.averagingWindow / 60), ...
+    results.time(frameIndex)));
 
 if ~visible
     set(fig, "Visible", "off");

@@ -18,34 +18,48 @@ buildingWidthY = max(pitchY - roadWidth, 10);
 
 emptyBuilding = struct("x0", 0, "x1", 0, "y0", 0, "y1", 0, ...
     "z0", 0, "z1", 0, "height", 0);
-buildings = repmat(emptyBuilding, 1, blocksX * blocksY);
-buildingCount = 0;
+switch lower(string(cfg.scene.mode))
+    case "synthetic"
+        buildings = repmat(emptyBuilding, 1, blocksX * blocksY);
+        buildingCount = 0;
+        for i = 1:blocksX
+            x0 = domain.x(1) + margin + (i - 1) * pitchX + roadWidth / 2;
+            x1 = x0 + buildingWidthX;
+            for j = 1:blocksY
+                y0 = domain.y(1) + margin + (j - 1) * pitchY + roadWidth / 2;
+                y1 = y0 + buildingWidthY;
 
-for i = 1:blocksX
-    x0 = domain.x(1) + margin + (i - 1) * pitchX + roadWidth / 2;
-    x1 = x0 + buildingWidthX;
-    for j = 1:blocksY
-        y0 = domain.y(1) + margin + (j - 1) * pitchY + roadWidth / 2;
-        y1 = y0 + buildingWidthY;
+                center = [mean([x0, x1]), mean([y0, y1])];
+                if is_in_clear_zone(center, cfg.scene.clearZones)
+                    continue;
+                end
 
-        center = [mean([x0, x1]), mean([y0, y1])];
-        if is_in_clear_zone(center, cfg.scene.clearZones)
-            continue;
+                heightFraction = mod(i * 7 + j * 11, 13) / 12;
+                height = cfg.scene.buildingHeight(1) + ...
+                    diff(cfg.scene.buildingHeight) * heightFraction;
+                if is_tower_block(i, j, blocksX, blocksY)
+                    height = min(maxHeight - 20, height * 1.55);
+                end
+                buildingCount = buildingCount + 1;
+                buildings(buildingCount) = struct( ...
+                    "x0", x0, "x1", x1, "y0", y0, "y1", y1, ...
+                    "z0", 0, "z1", height, "height", height);
+            end
         end
+        buildings = buildings(1:buildingCount);
 
-        heightFraction = mod(i * 7 + j * 11, 13) / 12;
-        height = cfg.scene.buildingHeight(1) + ...
-            diff(cfg.scene.buildingHeight) * heightFraction;
-        if is_tower_block(i, j, blocksX, blocksY)
-            height = min(maxHeight - 20, height * 1.55);
-        end
-        buildingCount = buildingCount + 1;
-        buildings(buildingCount) = struct( ...
-            "x0", x0, "x1", x1, "y0", y0, "y1", y1, ...
-            "z0", 0, "z1", height, "height", height);
-    end
+    case "footprints"
+        buildings = load_building_footprints(cfg.scene.footprintFile, cfg);
+
+    otherwise
+        error("LPDM:SceneMode", ...
+            "Unknown scene mode '%s'. Use 'synthetic' or 'footprints'.", ...
+            cfg.scene.mode);
 end
-buildings = buildings(1:buildingCount);
+
+if isempty(buildings)
+    buildings = repmat(emptyBuilding, 1, 0);
+end
 
 scene = struct();
 scene.domain = domain;
@@ -57,6 +71,7 @@ scene.gridSize = [
     ceil(diff(domain.y) / scene.cellSize), ...
     ceil(diff(domain.z) / scene.cellSize)];
 scene.occ = false(scene.gridSize);
+scene.buildingId = zeros(scene.gridSize, "int32");
 
 for k = 1:numel(buildings)
     b = buildings(k);
@@ -64,6 +79,7 @@ for k = 1:numel(buildings)
     iy = grid_indices(b.y0, b.y1, domain.y(1), scene.cellSize, scene.gridSize(2));
     iz = grid_indices(b.z0, b.z1, domain.z(1), scene.cellSize, scene.gridSize(3));
     scene.occ(ix, iy, iz) = true;
+    scene.buildingId(ix, iy, iz) = k;
 end
 
 [scene.mesh.vertices, scene.mesh.faces] = build_box_mesh(buildings);

@@ -42,6 +42,8 @@ cfg.scene.roadWidth = 58;
 cfg.scene.buildingHeight = [25, 125];
 cfg.scene.occupancyResolution = 10;
 cfg.scene.clearZones = [1260, 1780, 1260, 1780];
+cfg.scene.mode = "synthetic";             % synthetic | footprints
+cfg.scene.footprintFile = "";
 
 % Source defaults. Shares control how the fixed particle budget is allocated.
 cfg.sources.point.enabled = true;
@@ -85,9 +87,10 @@ cfg.turbulence.intensityHorizontal = 0.18;
 cfg.turbulence.intensityVertical = 0.10;
 cfg.turbulence.timeScaleHorizontal = 15;
 cfg.turbulence.timeScaleVertical = 8;
+cfg.turbulence.minimumVelocityScale = 0.35;
 
 % Particle lifecycle and sinks.
-cfg.particles.count = 18000;
+cfg.particles.count = 32000;
 cfg.particles.lifeTime = 1800;
 cfg.particles.dryDepositionVelocity = 0.01; % m/s
 
@@ -104,16 +107,33 @@ cfg.rain.maxClearanceRate = 0.005;          % 1/s at maximum forcing
 cfg.grid.xEdges = 0:50:2000;
 cfg.grid.yEdges = 0:50:2000;
 cfg.grid.zEdges = [0, 4, 10:10:100, 120:20:200, 250:50:500];
+cfg.grid.smoothingSigmaCells = [0.65, 0.65, 0.35];
 
 cfg.numerics.maxSubstepDistance = 4.5;
-cfg.output.sampleInterval = 120;
+cfg.collision.mode = "mixed";             % stick | slide | reflect | mixed
+cfg.collision.depositProbability = 0.35;
+cfg.collision.slideProbability = 0.45;    % used only by the mixed mode
+cfg.collision.restitution = 0.15;
+cfg.collision.skinDistance = 1e-4;
+cfg.output.sampleInterval = 60;
+cfg.output.averagingWindow = 600;
 cfg.output.verbose = true;
 cfg.output.figureVisible = true;
+cfg.output.monitorPositions = [
+    1400, 1400, 2;
+    1600, 1600, 2;
+    1800, 1800, 2;
+    1600, 1400, 10;
+    1450, 1450, 30];
+cfg.output.monitorNames = ["下风向近地面 1", "下风向近地面 2", ...
+    "下风向近地面 3", "10 m 高度", "30 m 高度"];
+cfg.output.verticalSectionY = 1450;
 
 % Integration switches. Teammates can add a function with the matching
 % signature and change only the function name in a scenario configuration.
 cfg.modules.windField = "baseline_wind_field";
 cfg.modules.rainClearance = "baseline_rain_clearance";
+cfg.modules.collision = "resolve_building_collision";
 
 switch scenario
     case "point_only"
@@ -127,6 +147,7 @@ switch scenario
         cfg.wind.U10 = 8.0;
         cfg.turbulence.intensityHorizontal = 0.25;
     case "no_buildings"
+        cfg.scene.mode = "synthetic";
         cfg.scene.blocksX = 0;
         cfg.scene.blocksY = 0;
         cfg.scene.clearZones = zeros(0, 4);
@@ -138,12 +159,22 @@ end
 function cfg = validate_config(cfg)
 requiredPositive = [cfg.time.dt, cfg.time.duration, cfg.particles.count, ...
     cfg.wind.U10, cfg.turbulence.timeScaleHorizontal, ...
-    cfg.turbulence.timeScaleVertical];
+    cfg.turbulence.timeScaleVertical, cfg.output.sampleInterval, ...
+    cfg.output.averagingWindow, cfg.turbulence.minimumVelocityScale];
 if any(~isfinite(requiredPositive)) || any(requiredPositive <= 0)
     error("LPDM:InvalidConfig", ...
         "Time step, duration, particle count, wind and time scales must be positive.");
 end
 if cfg.domain.z(2) <= cfg.domain.z(1)
     error("LPDM:InvalidConfig", "Vertical domain must have positive height.");
+end
+probabilities = [cfg.collision.depositProbability, ...
+    cfg.collision.slideProbability, cfg.collision.restitution];
+if any(probabilities < 0 | probabilities > 1)
+    error("LPDM:InvalidConfig", ...
+        "Collision probabilities and restitution must lie in [0, 1].");
+end
+if any(cfg.grid.smoothingSigmaCells < 0)
+    error("LPDM:InvalidConfig", "Concentration smoothing widths must be non-negative.");
 end
 end
