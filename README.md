@@ -1,0 +1,115 @@
+# 20组三维城市污染物扩散模型
+
+这是第 20 组 MATLAB 工程的 A 侧整合骨架，重点实现黄赛兰负责的部分：
+
+- 三维城市建筑场景；
+- 基础拉格朗日粒子扩散模型；
+- 点源、线源、面源统一参数化；
+- 质量统计、浓度切面、三维可视化和工程化代码结构；
+- 为队友的风场、降雨场和建筑碰撞改进预留替换接口。
+
+当前版本不需要额外工具箱，使用 MATLAB R2024a 的基础功能即可运行。
+
+## 快速运行
+
+在 MATLAB 中把当前文件夹切换到此目录，然后执行：
+
+```matlab
+startup
+main
+```
+
+`main` 会完成一次完整模拟，并生成：
+
+- `figures/demo_scene.png`
+- `figures/demo_z2_concentration.png`
+- `figures/demo_mass_balance.png`
+- `results/latest_result.mat`
+
+运行自动化检查：
+
+```matlab
+run("tests/run_smoke_tests.m")
+```
+
+命令行也可以直接运行：
+
+```powershell
+matlab -batch "cd('D:\课堂\matlab\作业\20组建模\matlab20_group'); startup; main"
+```
+
+## 当前模型链路
+
+```text
+配置
+  -> 生成城市建筑和占据网格
+  -> 生成点源/线源/面源
+  -> 分配粒子、出生时间和代表质量
+  -> 风速 + 湍流 + 浮力 + 干沉降
+  -> 建筑碰撞与边界处理
+  -> 降雨湿沉降
+  -> 质量记账和浓度网格
+  -> 三维场景/浓度切面/质量图
+```
+
+当前风场、降雨清除和建筑碰撞都还是可替换基线版本，用于保证整个工程先跑通。
+队友的正式模型接入后，不需要改写粒子出生、质量统计和可视化代码。
+
+## 关键数据结构
+
+所有对象先使用 `struct + 数组`，不急着写 `classdef`：
+
+- `scene.occ`：三维建筑占据网格；
+- `scene.buildings`：建筑轴对齐包围盒；
+- `sources(k)`：污染源类型、位置、源强和粒子份额；
+- `particles`：位置、质量、出生时间、来源、状态和湍流分量；
+- `results.concentration`：每个输出时刻的三维质量浓度网格。
+
+粒子状态编码：
+
+| 状态 | 含义 |
+|---:|---|
+| 0 | 尚未释放 |
+| 1 | 空中运动 |
+| 2 | 附着在建筑表面 |
+| 3 | 地面干沉降 |
+| 4 | 降雨清除 |
+| 5 | 离开计算域或寿命结束 |
+
+## 可切换场景
+
+```matlab
+cfg = lpdm_default_config("point_only");
+cfg = lpdm_default_config("demo");
+cfg = lpdm_default_config("rain_all_sources");
+cfg = lpdm_default_config("strong_wind");
+cfg = lpdm_default_config("no_buildings");
+```
+
+所有物理参数都在 `config/lpdm_default_config.m` 中集中设置。固定随机种子，
+因此相同配置可以复现相同结果。
+
+## 队友接口
+
+详见 `docs/team_interfaces.md`。风场函数的输入输出已确定，正式风场只需实现：
+
+```matlab
+[uMean, vMean, wMean] = team_wind_field(x, y, z, cfg)
+```
+
+降雨模块只需实现：
+
+```matlab
+clearanceRate = team_rain_clearance(t, cfg) % 单位 1/s
+```
+
+然后在配置中修改 `cfg.modules.windField` 或 `cfg.modules.rainClearance`。
+
+## 代码边界
+
+本工程属于 A 侧整合和基础程序，不替代以下队友工作：
+
+- B/C 的正式数据结构设计；
+- E/F 的精细化建筑碰撞与可视化选项；
+- 队友的正式风场、降雨场公式；
+- 最终报告和 PPT。
