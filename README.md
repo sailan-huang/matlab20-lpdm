@@ -1,6 +1,6 @@
 # 20组三维城市污染物扩散模型
 
-这是第 20 组 MATLAB 工程的 A 侧整合骨架，重点实现黄赛兰负责的部分：
+这是第 20 组 MATLAB 工程的 A 侧整合骨架，重点实现：
 
 - 三维城市建筑场景；
 - 基础拉格朗日粒子扩散模型；
@@ -12,6 +12,28 @@
 
 默认使用 32,000 个粒子，浓度结果默认采用 10 分钟移动平均，并使用可配置的
 三维高斯核做可视化平滑。粒子质量守恒始终在平滑前核对。
+
+## 组员从这里开始
+
+组员只需阅读 [docs/TEAM_START_HERE.md](docs/TEAM_START_HERE.md)，即可完成：
+
+- 克隆并运行项目；
+- 找到风场、降雨和碰撞模块的接入位置；
+- 建立自己的 Git 分支；
+- 运行验收测试；
+- 提交 Pull Request。
+
+仓库地址：
+
+```text
+https://github.com/sailan-huang/matlab20-lpdm
+```
+
+当前示例结果：
+
+![三维场景](figures/demo_scene.png)
+
+![多高度浓度切面](figures/demo_z_panels.png)
 
 ## 快速运行
 
@@ -41,7 +63,7 @@ run("tests/run_smoke_tests.m")
 命令行也可以直接运行：
 
 ```powershell
-matlab -batch "cd('D:\课堂\matlab\作业\20组建模\matlab20_group'); startup; main"
+matlab -batch "cd('项目所在目录\matlab20_group'); startup; main"
 ```
 
 ## 当前模型链路
