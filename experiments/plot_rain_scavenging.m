@@ -25,13 +25,13 @@ colors = [
     0.95, 0.50, 0.10;
     0.85, 0.20, 0.20];
 
-fig = figure("Color", "w", "Position", [80, 80, 2100, 650]);
+fig = figure("Color", "w", "Position", [80, 80, 1950, 720]);
 tiledlayout(fig, 1, 3, "Padding", "compact", "TileSpacing", "compact");
 
 % (a) Washout coefficient versus particle diameter.
 ax1 = nexttile;
 hold(ax1, "on");
-grid(ax1, "on");
+grid(ax1, "off");
 shadeGreenfieldGap(ax1);
 for k = 1:numel(rainRates)
     plot(ax1, particleDiameter, lambda(k, :), ...
@@ -41,6 +41,7 @@ end
 set(ax1, "XScale", "log", "YScale", "log");
 xlim(ax1, [0.01, 100]);
 ylim(ax1, [1e-8, 2e-2]);
+axis(ax1, "square");
 xlabel(ax1, "粒子直径  d_p (\mum)");
 ylabel(ax1, "冲刷系数  \Lambda (1/s)");
 title(ax1, "(a) 冲刷系数随粒径的变化");
@@ -49,7 +50,7 @@ legend(ax1, "Location", "northwest");
 % (b) Residual concentration ratio after 5 km transport.
 ax2 = nexttile;
 hold(ax2, "on");
-grid(ax2, "on");
+grid(ax2, "off");
 for k = 1:numel(rainRates)
     plot(ax2, particleDiameter, residualRatio(k, :), ...
         "Color", colors(k, :), "LineWidth", 2.0, ...
@@ -58,6 +59,7 @@ end
 set(ax2, "XScale", "log");
 xlim(ax2, [0.01, 100]);
 ylim(ax2, [0, 1.05]);
+axis(ax2, "square");
 xlabel(ax2, "粒子直径  d_p (\mum)");
 ylabel(ax2, "残留浓度比  C/C_0");
 title(ax2, "(b) 5 km 处的残留浓度比");
@@ -67,7 +69,7 @@ text(ax2, 0.015, 0.08, ...
 % (c) Washout coefficient versus rain rate.
 ax3 = nexttile;
 hold(ax3, "on");
-grid(ax3, "on");
+grid(ax3, "off");
 rainSweep = logspace(0, log10(50), 100);
 selectedDiameters = [2.5, 10, 30];
 selectedColors = colors([2, 3, 5], :);
@@ -83,6 +85,7 @@ xlim(ax3, [1, 50]);
 xticks(ax3, [1, 5, 10, 25, 50]);
 xticklabels(ax3, {"1", "5", "10", "25", "50"});
 ylim(ax3, [1e-8, 2e-2]);
+axis(ax3, "square");
 xlabel(ax3, "雨强  R (mm/h)");
 ylabel(ax3, "冲刷系数  \Lambda (1/s)");
 title(ax3, "(c) 冲刷系数随雨强的变化");
