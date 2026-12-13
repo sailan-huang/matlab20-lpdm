@@ -35,6 +35,28 @@ https://github.com/sailan-huang/matlab20-lpdm
 
 ![多高度浓度切面](figures/demo_z_panels.png)
 
+![降雨冲刷敏感性](figures/rain_scavenging_coefficients.png)
+
+## 最终交互版代码
+
+组内最终 MATLAB 交互程序位于 [run_lpdm.m](run_lpdm.m)，包含：
+
+- GUI 参数控制；
+- 点源、线源和面源释放；
+- 建筑绕流、尾流与碰撞；
+- Marshall-Palmer 雨滴谱；
+- 干沉降、湿清除、质量账本和沉降通量图。
+
+最终代码中的降雨敏感性图为 [rain_scavenging_coefficients.png](figures/rain_scavenging_coefficients.png)。
+图中雨滴谱、落速和小滴截断直接沿用 `run_lpdm.m`；用于粒径依赖的等效捕获
+效率闭式模型位于 [rain_capture_efficiency.m](src/rain_capture_efficiency.m)。
+
+重新生成：
+
+```matlab
+run("experiments/plot_rain_scavenging.m")
+```
+
 ## 快速运行
 
 在 MATLAB 中把当前文件夹切换到此目录，然后执行：
