@@ -35,7 +35,7 @@ https://github.com/sailan-huang/matlab20-lpdm
 
 ![多高度浓度切面](figures/demo_z_panels.png)
 
-![雨强、风速与干湿沉降](figures/rain_wind_deposition.png)
+![雨强、风速与干湿沉降](figures/rain_wind_deposition_actual.png)
 
 ## 最终交互版代码
 
@@ -47,15 +47,16 @@ https://github.com/sailan-huang/matlab20-lpdm
 - Marshall-Palmer 雨滴谱；
 - 干沉降、湿清除、质量账本和沉降通量图。
 
-最终代码的环境与沉降图为 [rain_wind_deposition.png](figures/rain_wind_deposition.png)。
+最终代码的环境与沉降图为 [rain_wind_deposition_actual.png](figures/rain_wind_deposition_actual.png)。
 四个面板分别给出雨强时间过程、风速时间过程、累计干沉降浓度和累计湿沉降浓度。
-雨滴谱、落速和小滴截断沿用 `run_lpdm.m`；降水和风速对沉降量的影响由
-[deposition_mass_balance.m](src/deposition_mass_balance.m) 的质量守衡模型计算。
+曲线由 [run_lpdm_actual_export.m](experiments/run_lpdm_actual_export.m)
+逐粒子运行最终物理循环后直接导出，保留建筑碰撞、随机释放、湿沉降下落和出界。
 
 重新生成：
 
 ```matlab
-run("experiments/plot_rain_wind_deposition.m")
+run_lpdm_actual_export(1200)
+run("experiments/plot_actual_lpdm_deposition.m")
 ```
 
 如果只需要一个不依赖仓库其他函数的独立脚本，可直接运行：
